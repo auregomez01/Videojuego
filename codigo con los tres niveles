@@ -1,0 +1,1407 @@
+Conejo conejo;
+Monstruo monstruo;
+Cabana cabana;
+Volador volador;
+PImage fondoMenu;
+String nombreUsuario = "";
+boolean escribiendoNombre = false;
+String mensajeMenu = "";
+String nombreJugador = "";
+ArrayList<Hielo> hielos;
+ArrayList<Laguna> lagunas;
+ArrayList<Arbol> arboles;
+ArrayList<Arbusto> arbustos;
+ArrayList<PinoNieve> pinos;
+ArrayList<Tumba> tumbas;
+ArrayList<ArbolRama> arbolesRama;
+ArrayList<Fuego> fuegos;
+ArrayList<Zanahoria> zanahorias;
+ArrayList<Corazon> corazones;
+ArrayList<Particula> particulas;
+ArrayList<RegistroRanking> ranking;
+int zanahoriasAgarradas = 0;
+int corazonesAgarradosNivel = 0;
+int vidas = 3;
+int framesInvulnerable = 0;
+int nivelActual = 1;
+int tiempoInicioNivel = 0;
+int tiempoFinalNivel = 0;
+boolean rankingGuardado = false;
+String volverRankingA = "NIVELES";
+boolean segundaOleada = false;
+boolean cabanaAbierta = false;
+boolean juegoTerminado = false;
+boolean juegoGanado = false;
+boolean pausado = false;
+boolean enPantallaNiveles = false;
+boolean enPantallaPuntaje = false;
+boolean enPantallaMenu = true;
+boolean enPantallaRanking = false;
+String mensajeMuerte = "";
+int btnMenuX = 480;
+int btnReinicioX = 580;
+int btnPausaX = 680;
+int btnY = 8;
+int btnTam = 48;
+class RegistroRanking {
+  String nombre;
+  int puntos;
+  int tiempoMs;
+  int corazones;
+  RegistroRanking(String n, int p, int t, int c) {
+    nombre = n; puntos = p; tiempoMs = t; corazones = c;
+  }
+}
+int calcularPuntos() {
+  return zanahoriasAgarradas * 100 + corazonesAgarradosNivel * 150 + vidas * 200;
+}
+String formatearTiempo(int ms) {
+  int seg = ms / 1000;
+  int milis = ms % 1000;
+  return seg + "." + nf(milis, 3) + "s";
+}
+void guardarEnRanking() {
+  if (rankingGuardado) return;
+  rankingGuardado = true;
+  String nombreParaRanking = nombreUsuario;
+  if (nombreParaRanking.trim().length() == 0) nombreParaRanking = "YO";
+  nombreJugador = nombreParaRanking;
+  ranking.add(new RegistroRanking(nombreParaRanking, calcularPuntos(), tiempoFinalNivel, vidas));
+  for (int i = 0; i < ranking.size(); i++) {
+    for (int j = i + 1; j < ranking.size(); j++) {
+      if (ranking.get(j).puntos > ranking.get(i).puntos) {
+        RegistroRanking aux = ranking.get(i);
+        ranking.set(i, ranking.get(j));
+        ranking.set(j, aux);
+      }
+    }
+  }
+  while (ranking.size() > 8) ranking.remove(ranking.size() - 1);
+}
+void setup() {
+  size(1200, 750);
+  fondoMenu = loadImage("menu.jpg");
+  inicializarObjetos();
+  crearMapaNivel1();
+  crearNivel();
+  enPantallaMenu = true;
+  ranking.add(new RegistroRanking("ANA", 1200, 45320, 2));
+  ranking.add(new RegistroRanking("LUIS", 950, 60100, 1));
+  ranking.add(new RegistroRanking("MIA", 800, 72050, 1));
+}
+void inicializarObjetos() {
+  conejo = new Conejo();
+  monstruo = new Monstruo();
+  cabana = new Cabana(width/2, height/2);
+  volador = new Volador();
+  hielos = new ArrayList<Hielo>();
+  lagunas = new ArrayList<Laguna>();
+  arboles = new ArrayList<Arbol>();
+  arbustos = new ArrayList<Arbusto>();
+  pinos = new ArrayList<PinoNieve>();
+  tumbas = new ArrayList<Tumba>();
+  arbolesRama = new ArrayList<ArbolRama>();
+  fuegos = new ArrayList<Fuego>();
+  zanahorias = new ArrayList<Zanahoria>();
+  corazones = new ArrayList<Corazon>();
+  particulas = new ArrayList<Particula>();
+  ranking = new ArrayList<RegistroRanking>();
+}
+void crearNivel() {
+  zanahoriasAgarradas = 0;
+  corazonesAgarradosNivel = 0;
+  segundaOleada = false;
+  cabanaAbierta = false;
+  juegoGanado = false;
+  juegoTerminado = false;
+  pausado = false;
+  enPantallaNiveles = false;
+  enPantallaPuntaje = false;
+  enPantallaMenu = false;
+  enPantallaRanking = false;
+  framesInvulnerable = 0;
+  vidas = 3;
+  rankingGuardado = false;
+  tiempoFinalNivel = 0;
+  tiempoInicioNivel = millis();
+  zanahorias.clear();
+  corazones.clear();
+  hielos.clear();
+  fuegos.clear();
+  particulas.clear();
+  if (nivelActual == 3) crearMapaNivel3();
+  else if (nivelActual == 2) crearMapaNivel2();
+  else crearMapaNivel1();
+  conejo.location.set(width/2, height - 50);
+  monstruo.location.set(50, 50);
+  if (nivelActual == 3) monstruo.velocidad = 1.8;
+  else if (nivelActual == 2) monstruo.velocidad = 3.2;
+  else monstruo.velocidad = 2.8;
+  if (nivelActual == 3) cabana.location.set(1080, 375);
+  else cabana.location.set(width/2, height/2);
+  volador.reiniciar();
+  crearColeccionables();
+}
+void siguienteNivel() {
+  if (nivelActual == 1) nivelActual = 2;
+  else if (nivelActual == 2) nivelActual = 3;
+  else nivelActual = 1;
+  crearNivel();
+}
+void crearColeccionables() {
+  for (int i = 0; i < 3; i++) {
+    PVector p = posicionSegura();
+    zanahorias.add(new Zanahoria(p.x, p.y));
+  }
+  PVector pm = posicionSegura();
+  corazones.add(new Corazon(pm.x, pm.y));
+}
+void crearMapaNivel1() {
+  arbustos.clear();
+  pinos.clear();
+  lagunas.clear();
+  arboles.clear();
+  tumbas.clear();
+  arbolesRama.clear();
+  for (int i = 0; i < 4; i++) lagunas.add(new Laguna(420, 140 + i * 150));
+  for (int i = 0; i < 4; i++) lagunas.add(new Laguna(780, 140 + i * 150));
+  arboles.add(new Arbol(140, 250));
+  arboles.add(new Arbol(140, 560));
+  arboles.add(new Arbol(1060, 280));
+  arboles.add(new Arbol(1060, 580));
+  arboles.add(new Arbol(600, 130));
+}
+void crearMapaNivel2() {
+  lagunas.clear();
+  arboles.clear();
+  arbustos.clear();
+  pinos.clear();
+  tumbas.clear();
+  arbolesRama.clear();
+  arbustos.add(new Arbusto(420, 140));
+  arbustos.add(new Arbusto(780, 140));
+  arbustos.add(new Arbusto(290, 375));
+  arbustos.add(new Arbusto(910, 375));
+  arbustos.add(new Arbusto(250, 610));
+  arbustos.add(new Arbusto(950, 610));
+  arbustos.add(new Arbusto(470, 610));
+  arbustos.add(new Arbusto(730, 610));
+  pinos.add(new PinoNieve(140, 375));
+  pinos.add(new PinoNieve(1060, 375));
+  pinos.add(new PinoNieve(600, 130));
+}
+void crearMapaNivel3() {
+  lagunas.clear();
+  arboles.clear();
+  arbustos.clear();
+  pinos.clear();
+  tumbas.clear();
+  arbolesRama.clear();
+  tumbas.add(new Tumba(200, 170, 0));
+  tumbas.add(new Tumba(950, 180, 0));
+  tumbas.add(new Tumba(600, 380, 1));
+  tumbas.add(new Tumba(250, 620, 1));
+  tumbas.add(new Tumba(900, 620, 1));
+  arbolesRama.add(new ArbolRama(110, 420));
+  arbolesRama.add(new ArbolRama(1080, 150));
+  arbolesRama.add(new ArbolRama(600, 120));
+}
+void dibujarIsla(color colorPasto, color colorBorde, color colorTierra) {
+  background(135, 200, 235);
+  noStroke(); fill(255, 255, 255, 200);
+  ellipse(180, 90, 140, 40); ellipse(1000, 70, 160, 40); ellipse(600, 60, 120, 30);
+  noStroke(); fill(0, 0, 0, 50);
+  ellipse(width/2, height/2 + 60, 1120, 660);
+  fill(colorTierra); noStroke();
+  beginShape();
+  vertex(90, 375);
+  vertex(1110, 375);
+  vertex(950, 650);
+  vertex(600, 700);
+  vertex(250, 650);
+  endShape(CLOSE);
+  fill(colorPasto); stroke(colorBorde); strokeWeight(4);
+  ellipse(width/2, height/2, 1120, 620);
+  noStroke(); fill(colorBorde);
+  ellipse(250, 200, 40, 12); ellipse(950, 200, 40, 12); ellipse(300, 580, 40, 12); ellipse(900, 580, 40, 12);
+}
+void crearEfecto(float x, float y, color c) {
+  for (int i = 0; i < 14; i++) particulas.add(new Particula(x, y, c));
+}
+void actualizarParticulas() {
+  for (int i = particulas.size() - 1; i >= 0; i--) {
+    Particula p = particulas.get(i);
+    p.update(); p.display();
+    if (p.vida <= 0) particulas.remove(i);
+  }
+}
+class Particula {
+  PVector location; PVector velocity; color c; int vida;
+  Particula(float x, float y, color c_) {
+    location = new PVector(x, y);
+    velocity = new PVector(random(-2.5, 2.5), random(-3.5, -0.5));
+    c = c_; vida = 35;
+  }
+  void update() { location.add(velocity); velocity.y += 0.12; vida--; }
+  void display() {
+    noStroke(); fill(c, map(vida, 0, 35, 0, 255));
+    ellipse(location.x, location.y, 7, 7);
+    ellipse(location.x - 4, location.y, 4, 4);
+    ellipse(location.x + 4, location.y, 4, 4);
+  }
+}
+void dibujarFondoMadera() {
+  background(210, 180, 130);
+  for (int y = 0; y < height; y += 90) {
+    fill(215, 185, 135); noStroke(); rect(0, y, width, 90);
+    stroke(180, 140, 90); strokeWeight(2); line(0, y, width, y);
+  }
+}
+void dibujarCartelMadera(float x, float y, float w, float h, String texto, float tam) {
+  fill(160, 100, 50); stroke(90, 50, 20); strokeWeight(4); rectMode(CENTER);
+  rect(x, y, w, h, 12);
+  fill(170, 110, 60); noStroke(); rect(x, y - h/2 + 6, w - 16, 6, 3);
+  fill(255, 240, 200); textAlign(CENTER, CENTER); textSize(tam);
+  text(texto, x, y);
+}
+PVector posicionSegura() {
+  int intentos = 0;
+  while (intentos < 200) {
+    float x = random(80, width - 80);
+    float y = random(80, height - 80);
+    PVector p = new PVector(x, y);
+    boolean choca = false;
+    for (Laguna laguna : lagunas) if (PVector.dist(p, laguna.location) < 50) { choca = true; break; }
+    for (Arbol a : arboles) if (PVector.dist(p, a.location) < 70) { choca = true; break; }
+    for (Arbusto a : arbustos) if (PVector.dist(p, a.location) < 80) { choca = true; break; }
+    for (PinoNieve pn : pinos) if (PVector.dist(p, pn.location) < 90) { choca = true; break; }
+    for (Tumba t : tumbas) if (PVector.dist(p, t.location) < 85) { choca = true; break; }
+    for (ArbolRama a : arbolesRama) if (PVector.dist(p, a.location) < 95) { choca = true; break; }
+    if (PVector.dist(p, cabana.location) < 120) choca = true;
+    if (PVector.dist(p, conejo.location) < 70) choca = true;
+    if (PVector.dist(p, monstruo.location) < 70) choca = true;
+    if (!choca) return p;
+    intentos++;
+  }
+  return new PVector(random(80, width - 80), random(80, height - 80));
+}
+void dibujarFondo() {
+  if (nivelActual == 3) {
+    dibujarIsla(color(90, 110, 80), color(50, 60, 45), color(70, 55, 45));
+  } else if (nivelActual == 2) {
+    dibujarIsla(color(220, 240, 255), color(170, 200, 230), color(150, 180, 210));
+  } else {
+    dibujarIsla(color(120, 200, 80), color(80, 150, 50), color(140, 100, 60));
+  }
+}
+void draw() {
+  if (enPantallaMenu) { mostrarMenu(); return; }
+  if (enPantallaRanking) { mostrarPantallaRanking(); return; }
+  if (enPantallaPuntaje) { mostrarPantallaPuntaje(); return; }
+  if (enPantallaNiveles) { mostrarPantallaNiveles(); return; }
+  if (juegoTerminado) { mostrarPantallaMuerte(); return; }
+  if (juegoGanado) { mostrarPantallaGanaste(); return; }
+  dibujarFondo();
+  if (pausado) {
+    dibujarPuntaje();
+    dibujarBotones();
+    mostrarMapa();
+    cabana.display(cabanaAbierta);
+    actualizarColeccionablesDibujoSolo();
+    dibujarCartelMadera(width/2, height/2 - 20, 320, 90, "PAUSA", 30);
+    fill(255); textAlign(CENTER, CENTER); textSize(16);
+    text("Apretá || para seguir", width/2, height/2 + 45);
+    return;
+  }
+  if (framesInvulnerable > 0) framesInvulnerable--;
+  dibujarPuntaje();
+  dibujarBotones();
+  actualizarConejo();
+  actualizarMonstruo();
+  actualizarVolador();
+  mostrarMapa();
+  cabana.display(cabanaAbierta);
+  actualizarColeccionables();
+  verificarAperturaCabana();
+  verificarEntradaCabana();
+  actualizarHielos();
+  actualizarFuegos();
+  actualizarParticulas();
+  if (juegoTerminado) return;
+  verificarDerrota();
+}
+void actualizarColeccionablesDibujoSolo() {
+  for (Zanahoria z : zanahorias) z.display();
+  for (Corazon c : corazones) c.display();
+  conejo.display();
+  monstruo.display();
+  volador.display();
+}
+void mostrarMenu() {
+  if (fondoMenu != null) {
+    imageMode(CORNER);
+    image(fondoMenu, 0, 0, width, height);
+  } else {
+    background(30, 120, 110);
+  }
+  textAlign(CENTER, CENTER);
+  fill(0, 0, 0);
+  textSize(40);
+  text("AVENTURA HELADA", width/2, 190);
+  fill(0, 0, 0);
+  textSize(20);
+  text("NOMBRE DE USUARIO", width/2, 222);
+  rectMode(CENTER);
+  stroke(80, 40, 25);
+  strokeWeight(2);
+  fill(255, 238, 205);
+  rect(width/2, 255, 270, 38, 8);
+  fill(65, 35, 25);
+  textSize(15);
+  if (nombreUsuario.length() == 0) text("Escribi tu nombre...", width/2, 255);
+  else text(nombreUsuario, width/2, 255);
+  if (escribiendoNombre) {
+    noFill();
+    stroke(255, 230, 120);
+    strokeWeight(3);
+    rect(width/2, 255, 278, 46, 9);
+  }
+  fill(0, 0, 0);
+  textSize(25);
+  text("¿COMO JUGAR?", width/2, 300);
+  textSize(18);
+  text("Mover al conejo: ↑, ↓, →, ←", width/2, 328);
+  text("Crear hielo: ESPACIO", width/2, 352);
+  text("Romper hielo: H", width/2, 376);
+  if (mensajeMenu.length() > 0) {
+    fill(120, 25, 20);
+    textSize(15);
+    text(mensajeMenu, width/2, 400);
+  }
+  boolean sobreBoton = mouseX > width/2 - 110 && mouseX < width/2 + 110 && mouseY > 415 && mouseY < 465;
+  if (sobreBoton) fill(130, 190, 40);
+  else fill(95, 155, 25);
+  stroke(55, 75, 20);
+  strokeWeight(3);
+  rect(width/2, 440, 120, 50, 12);
+  fill(255);
+  textSize(23);
+  text("JUGAR", width/2, 440);
+  rectMode(CORNER);
+}
+void mostrarPantallaRanking() {
+  dibujarFondoMadera();
+  dibujarCartelMadera(width/2, 80, 480, 70, "RANKING", 32);
+  fill(90, 50, 20); textAlign(CENTER, CENTER); textSize(16);
+  text("Tu nombre del menú: " + nombreUsuario, width/2, 140);
+  float tablaX = 150;
+  float tablaY = 180;
+  float tablaW = 900;
+  fill(160, 100, 50); stroke(90, 50, 20); strokeWeight(3); rectMode(CORNER);
+  rect(tablaX, tablaY, tablaW, 40, 8);
+  fill(255, 240, 200); textAlign(CENTER, CENTER); textSize(18);
+  text("NOMBRE", tablaX + 150, tablaY + 20);
+  text("PUNTOS", tablaX + 450, tablaY + 20);
+  text("TIEMPO", tablaX + 750, tablaY + 20);
+  for (int i = 0; i < ranking.size(); i++) {
+    RegistroRanking r = ranking.get(i);
+    float y = tablaY + 45 + i * 42;
+    if (i % 2 == 0) fill(255, 240, 200, 180); else fill(255, 220, 180, 180);
+    noStroke(); rectMode(CORNER); rect(tablaX, y, tablaW, 38, 6);
+    fill(90, 50, 20); textAlign(CENTER, CENTER); textSize(17);
+    text((i+1) + ". " + r.nombre, tablaX + 150, y + 19);
+    text(r.puntos, tablaX + 450, y + 19);
+    text(formatearTiempo(r.tiempoMs), tablaX + 750, y + 19);
+  }
+  dibujarCartelMadera(width/2, height - 80, 240, 60, "VOLVER", 22);
+}
+void dibujarBotones() {
+  dibujarBotonMadera(btnMenuX, btnY);
+  fill(255, 240, 200); noStroke(); rectMode(CENTER);
+  rect(btnMenuX + btnTam/2, btnY + 14, 24, 6, 3);
+  rect(btnMenuX + btnTam/2, btnY + 24, 24, 6, 3);
+  rect(btnMenuX + btnTam/2, btnY + 34, 24, 6, 3);
+  dibujarBotonMadera(btnReinicioX, btnY);
+  noFill(); stroke(255, 240, 200); strokeWeight(4);
+  arc(btnReinicioX + btnTam/2, btnY + btnTam/2 + 2, 26, 26, -40, 230);
+  fill(255, 240, 200); noStroke();
+  triangle(btnReinicioX + btnTam/2 + 11, btnY + 9, btnReinicioX + btnTam/2 + 17, btnY + 19, btnReinicioX + btnTam/2 + 5, btnY + 19);
+  dibujarBotonMadera(btnPausaX, btnY);
+  fill(255, 240, 200); noStroke();
+  if (pausado) triangle(btnPausaX + 17, btnY + 11, btnPausaX + 17, btnY + 37, btnPausaX + 35, btnY + 24);
+  else { rectMode(CENTER); rect(btnPausaX + 18, btnY + 24, 7, 24, 2); rect(btnPausaX + 29, btnY + 24, 7, 24, 2); }
+}
+void dibujarBotonMadera(int x, int y) {
+  fill(0, 0, 0, 60); noStroke(); rect(x + 2, y + 4, btnTam, btnTam, 12);
+  fill(160, 100, 50); stroke(90, 50, 20); strokeWeight(3); rectMode(CORNER);
+  rect(x, y, btnTam, btnTam, 12);
+  noStroke(); fill(175, 115, 65, 150);
+  rect(x + 6, y + 8, btnTam - 12, 3, 2);
+  rect(x + 6, y + 36, btnTam - 12, 3, 2);
+  fill(255, 255, 255, 60); rect(x + 5, y + 3, btnTam - 10, 8, 6);
+}
+boolean mouseEnBoton(int bx) {
+  return mouseX > bx && mouseX < bx + btnTam && mouseY > btnY && mouseY < btnY + btnTam;
+}
+void mousePressed() {
+  if (enPantallaMenu) {
+    if (mouseX > width/2 - 135 && mouseX < width/2 + 135 && mouseY > 236 && mouseY < 274) {
+      escribiendoNombre = true;
+      mensajeMenu = "";
+    } else {
+      escribiendoNombre = false;
+    }
+    if (mouseX > width/2 - 110 && mouseX < width/2 + 110 && mouseY > 415 && mouseY < 465) {
+      if (nombreUsuario.trim().length() > 0) {
+        mensajeMenu = "¡Hola " + nombreUsuario + "! Ya podés jugar";
+        escribiendoNombre = false;
+        nombreJugador = nombreUsuario;
+        nivelActual = 1;
+        crearNivel();
+      } else {
+        mensajeMenu = "Primero ingresá un nombre de usuario";
+        escribiendoNombre = true;
+      }
+    }
+    return;
+  }
+  if (enPantallaRanking) {
+    if (mouseX > width/2 - 120 && mouseX < width/2 + 120 && mouseY > height - 110 && mouseY < height - 50) {
+      enPantallaRanking = false;
+      if (volverRankingA.equals("PUNTAJE")) enPantallaPuntaje = true;
+      else enPantallaNiveles = true;
+    }
+    return;
+  }
+  if (enPantallaPuntaje) {
+    if (mouseX > width/2 - 380 && mouseX < width/2 - 180 && mouseY > height - 120 && mouseY < height - 60) { enPantallaPuntaje = false; return; }
+    if (mouseX > width/2 + 180 && mouseX < width/2 + 380 && mouseY > height - 120 && mouseY < height - 60) {
+      enPantallaPuntaje = false;
+      volverRankingA = "PUNTAJE";
+      enPantallaRanking = true;
+      return;
+    }
+    return;
+  }
+  if (juegoTerminado) {
+    if (mouseX > 300 && mouseX < 540 && mouseY > height - 145 && mouseY < height - 75) { crearNivel(); return; }
+    if (mouseX > 660 && mouseX < 900 && mouseY > height - 145 && mouseY < height - 75) { enPantallaMenu = true; juegoTerminado = false; return; }
+    return;
+  }
+  if (juegoGanado) {
+    if (mouseX > 30 && mouseX < 270 && mouseY > height - 145 && mouseY < height - 75) { enPantallaNiveles = true; juegoGanado = false; return; }
+    if (mouseX > 330 && mouseX < 570 && mouseY > height - 145 && mouseY < height - 75) { siguienteNivel(); return; }
+    if (mouseX > 630 && mouseX < 870 && mouseY > height - 145 && mouseY < height - 75) { crearNivel(); return; }
+    if (mouseX > 930 && mouseX < 1170 && mouseY > height - 145 && mouseY < height - 75) { enPantallaPuntaje = true; return; }
+    return;
+  }
+  if (mouseEnBoton(btnMenuX)) {
+    if (enPantallaNiveles) { enPantallaNiveles = false; pausado = false; }
+    else { enPantallaNiveles = true; pausado = true; }
+    return;
+  }
+  if (mouseEnBoton(btnReinicioX)) { crearNivel(); return; }
+  if (mouseEnBoton(btnPausaX)) {
+    if (!juegoTerminado && !juegoGanado && !enPantallaNiveles) pausado = !pausado;
+    return;
+  }
+  if (enPantallaNiveles) {
+    if (mouseX > 150 && mouseX < 350 && mouseY > 260 && mouseY < 350) {
+      nivelActual = 1; enPantallaNiveles = false; crearNivel(); return;
+    }
+    if (mouseX > 500 && mouseX < 700 && mouseY > 260 && mouseY < 350) {
+      nivelActual = 2; enPantallaNiveles = false; crearNivel(); return;
+    }
+    if (mouseX > 850 && mouseX < 1050 && mouseY > 260 && mouseY < 350) {
+      nivelActual = 3; enPantallaNiveles = false; crearNivel(); return;
+    }
+    if (mouseX > width/2 - 260 && mouseX < width/2 - 60 && mouseY > height - 110 && mouseY < height - 50) {
+      enPantallaNiveles = false; pausado = false; return;
+    }
+    if (mouseX > width/2 + 60 && mouseX < width/2 + 260 && mouseY > height - 110 && mouseY < height - 50) {
+      enPantallaNiveles = false;
+      volverRankingA = "NIVELES";
+      enPantallaRanking = true; return;
+    }
+  }
+}
+void mostrarPantallaNiveles() {
+  dibujarFondoMadera();
+  dibujarCartelMadera(width/2, 90, 380, 70, "NIVELES", 32);
+  fill(90, 50, 20); textAlign(CENTER, CENTER); textSize(18);
+  text("Jugador: " + nombreUsuario + "  -  Nivel actual: " + nivelActual, width/2, 160);
+  text("Elegí un nivel para jugar", width/2, 200);
+  fill(255, 200, 0); stroke(90, 50, 20); strokeWeight(3); rectMode(CENTER);
+  rect(250, 300, 200, 90, 15);
+  fill(90, 50, 20); noStroke(); textSize(30); text("1", 250, 300);
+  fill(90, 50, 20); textSize(16); text("Nivel 1", 250, 365);
+  fill(90, 50, 20); textSize(14); text("Bosque", 250, 387);
+  fill(255, 200, 0); stroke(90, 50, 20); strokeWeight(3); rectMode(CENTER);
+  rect(600, 300, 200, 90, 15);
+  fill(90, 50, 20); noStroke(); textSize(30); text("2", 600, 300);
+  fill(90, 50, 20); textSize(16); text("Nivel 2", 600, 365);
+  fill(90, 50, 20); textSize(14); text("Bosque de Nieve", 600, 387);
+  fill(255, 200, 0); stroke(90, 50, 20); strokeWeight(3); rectMode(CENTER);
+  rect(950, 300, 200, 90, 15);
+  fill(90, 50, 20); noStroke(); textSize(30); text("3", 950, 300);
+  fill(90, 50, 20); textSize(16); text("Nivel 3", 950, 365);
+  fill(90, 50, 20); textSize(14); text("Bosque Embrujado", 950, 387);
+  dibujarCartelMadera(width/2 - 160, height - 80, 200, 60, "VOLVER", 20);
+  dibujarCartelMadera(width/2 + 160, height - 80, 200, 60, "RANKING", 20);
+}
+void actualizarConejo() { conejo.update(); conejo.display(); }
+void actualizarMonstruo() { monstruo.update(conejo.location); monstruo.display(); }
+void actualizarVolador() { volador.update(); volador.display(); }
+void mostrarMapa() {
+  for (Laguna laguna : lagunas) laguna.display();
+  for (Arbol a : arboles) a.display();
+  for (Arbusto a : arbustos) a.display();
+  for (PinoNieve p : pinos) p.display();
+  for (Tumba t : tumbas) t.display();
+  for (ArbolRama a : arbolesRama) a.display();
+}
+void actualizarColeccionables() { actualizarZanahorias(); actualizarCorazones(); verificarSegundaOleada(); }
+void actualizarZanahorias() {
+  for (int i = zanahorias.size() - 1; i >= 0; i--) {
+    Zanahoria z = zanahorias.get(i); z.display();
+    if (PVector.dist(conejo.location, z.location) < 30) {
+      crearEfecto(z.location.x, z.location.y, color(255, 150, 0));
+      zanahorias.remove(i); zanahoriasAgarradas++;
+    }
+  }
+}
+void actualizarCorazones() {
+  for (int i = corazones.size() - 1; i >= 0; i--) {
+    Corazon c = corazones.get(i);
+    c.update();
+    c.display();
+    if (PVector.dist(conejo.location, c.location) < 30) {
+      crearEfecto(c.location.x, c.location.y, color(255, 40, 80));
+      corazones.remove(i); corazonesAgarradosNivel++;
+    }
+  }
+}
+void verificarSegundaOleada() {
+  if (!segundaOleada && zanahorias.size() == 0 && zanahoriasAgarradas == 3) {
+    segundaOleada = true;
+    for (int i = 0; i < 3; i++) { PVector p = posicionSegura(); zanahorias.add(new Zanahoria(p.x, p.y)); }
+    for (int i = 0; i < 2; i++) { PVector p = posicionSegura(); corazones.add(new Corazon(p.x, p.y)); }
+  }
+}
+void verificarAperturaCabana() {
+  if (!cabanaAbierta && zanahoriasAgarradas == 6) cabanaAbierta = true;
+}
+void verificarEntradaCabana() {
+  if (cabanaAbierta && PVector.dist(conejo.location, cabana.location) < 50) {
+    juegoGanado = true;
+    tiempoFinalNivel = millis() - tiempoInicioNivel;
+    guardarEnRanking();
+  }
+}
+void dibujarCaraConejo(float x, float y, float s) {
+  pushMatrix(); translate(x, y); scale(s);
+  noStroke(); fill(220, 220, 220);
+  ellipse(-12, -35, 16, 34); ellipse(12, -35, 16, 34);
+  fill(255, 180, 200); ellipse(-12, -35, 7, 18); ellipse(12, -35, 7, 18);
+  fill(230, 230, 230); ellipse(0, 0, 65, 65);
+  fill(0); ellipse(-13, -5, 7, 7); ellipse(13, -5, 7, 7);
+  fill(255, 120, 150); ellipse(0, 4, 8, 6);
+  stroke(100); strokeWeight(1.5);
+  line(-25, 4, -38, 0); line(-25, 8, -38, 12); line(25, 4, 38, 0); line(25, 8, 38, 12);
+  noStroke(); popMatrix();
+}
+void dibujarCaraMonstruo(float x, float y, float s) {
+  pushMatrix(); translate(x, y); scale(s);
+  if (nivelActual == 2 || nivelActual == 3) dibujarMonstruo4Ojos(0, 0);
+  else dibujarCaraMonstruoNivel1(0, 0);
+  popMatrix();
+}
+void dibujarCaraMonstruoNivel1(float x, float y) {
+  pushMatrix(); translate(x, y);
+  noStroke();
+  fill(160, 80, 210); ellipse(0, 0, 75, 75);
+  fill(180, 110, 230); ellipse(-30, -12, 18, 18); ellipse(30, -12, 18, 18); ellipse(0, -32, 18, 18);
+  fill(160, 80, 210); ellipse(0, 0, 60, 60);
+  fill(255, 220, 100); stroke(180, 120, 0); strokeWeight(2);
+  triangle(-22, -32, -14, -32, -25, -52); triangle(22, -32, 14, -32, 25, -52);
+  noStroke(); fill(255, 220, 100); ellipse(-25, -52, 10, 10); ellipse(25, -52, 10, 10);
+  fill(255); ellipse(0, -8, 32, 32); fill(0); ellipse(0, -8, 15, 15); fill(255); ellipse(-4, -12, 5, 5);
+  fill(80, 0, 40); arc(0, 16, 35, 22, 0, PI); fill(255);
+  triangle(-10, 16, -4, 16, -7, 24); triangle(5, 16, 11, 16, 8, 24);
+  fill(255, 150, 200, 150); ellipse(-23, 8, 12, 10); ellipse(23, 8, 12, 10);
+  popMatrix();
+}
+void dibujarMonstruoNivel1EnJuego(float x, float y) {
+  pushMatrix(); translate(x, y);
+  float pelitos = sin(frameCount * 0.3) * 1.5;
+  noStroke();
+  fill(80, 20, 120); ellipse(-12, 24, 16, 10); ellipse(12, 24, 16, 10);
+  fill(150, 80, 200); ellipse(-26, 8 + pelitos, 12, 18); ellipse(26, 8 - pelitos, 12, 18);
+  fill(255, 220, 255); ellipse(-26, 15, 6, 6); ellipse(26, 15, 6, 6);
+  fill(160, 80, 210); ellipse(0, 0, 58, 58);
+  fill(180, 110, 230); ellipse(-24, -10, 14, 14); ellipse(24, -10, 14, 14); ellipse(-18, 18, 14, 14); ellipse(18, 18, 14, 14); ellipse(0, -24, 14, 14);
+  fill(160, 80, 210); ellipse(0, 0, 48, 48);
+  fill(255, 220, 100); stroke(180, 120, 0); strokeWeight(2);
+  triangle(-18, -26, -12, -26, -20, -42); triangle(18, -26, 12, -26, 20, -42);
+  noStroke(); fill(255, 220, 100); ellipse(-20, -42, 8, 8); ellipse(20, -42, 8, 8);
+  fill(120, 50, 170); ellipse(-22, -18, 12, 12); ellipse(22, -18, 12, 12);
+  fill(255); ellipse(0, -8, 26, 26); fill(0); ellipse(0, -8, 12, 12); fill(255); ellipse(-3, -11, 4, 4);
+  fill(80, 0, 40); arc(0, 12, 28, 18, 0, PI); fill(255);
+  triangle(-8, 12, -3, 12, -5, 19); triangle(4, 12, 9, 12, 6, 19);
+  fill(255, 150, 200, 150); ellipse(-18, 6, 10, 8); ellipse(18, 6, 10, 8);
+  popMatrix();
+}
+void dibujarMonstruo4Ojos(float x, float y) {
+  pushMatrix(); translate(x, y);
+  float aleteo = sin(frameCount * 0.25) * 2;
+  noStroke();
+  fill(90, 30, 140); ellipse(-28, 18, 14, 22); ellipse(28, 18, 14, 22);
+  fill(150, 70, 210); ellipse(0, 0, 78, 78);
+  fill(175, 100, 235); ellipse(-22, -10, 20, 20); ellipse(24, 12, 18, 18); ellipse(0, -28, 16, 16);
+  fill(150, 70, 210); ellipse(0, 0, 62, 62);
+  stroke(150, 70, 210); strokeWeight(3);
+  line(-15, -38, -22, -55 + aleteo); line(15, -38, 22, -55 - aleteo);
+  noStroke(); fill(255, 160, 0); ellipse(-22, -58 + aleteo, 12, 12); ellipse(22, -58 - aleteo, 12, 12);
+  fill(255, 220, 100); ellipse(-24, -60 + aleteo, 4, 4); ellipse(20, -60 - aleteo, 4, 4);
+  fill(255); ellipse(-16, -12, 20, 20); ellipse(16, -12, 20, 20);
+  fill(255); ellipse(-15, 8, 16, 16); ellipse(15, 8, 16, 16);
+  fill(255, 160, 0); ellipse(-16, -12, 9, 9); ellipse(16, -12, 9, 9);
+  fill(255, 160, 0); ellipse(-15, 8, 7, 7); ellipse(15, 8, 7, 7);
+  fill(0); ellipse(-16, -12, 4, 4); ellipse(16, -12, 4, 4); ellipse(-15, 8, 3, 3); ellipse(15, 8, 3, 3);
+  fill(255); ellipse(-18, -15, 3, 3); ellipse(14, -15, 3, 3);
+  fill(50, 0, 60); arc(0, 28, 38, 22, 0, PI);
+  fill(255); triangle(-14, 26, -8, 26, -11, 36); triangle(14, 26, 8, 26, 11, 36);
+  fill(255, 150, 200, 150); ellipse(-26, 18, 10, 8); ellipse(26, 18, 10, 8);
+  popMatrix();
+}
+void dibujarVolador(float x, float y) {
+  pushMatrix(); translate(x, y);
+  float aleteo = sin(frameCount * 0.4) * 5;
+  noStroke();
+  fill(70, 20, 110);
+  pushMatrix(); translate(-22, 0); rotate(radians(-20 + aleteo));
+  triangle(-24, 0, 0, -16, 0, 8); popMatrix();
+  pushMatrix(); translate(22, 0); rotate(radians(20 - aleteo));
+  triangle(24, 0, 0, -16, 0, 8); popMatrix();
+  fill(0, 200, 235); ellipse(0, 0, 40, 34);
+  fill(0, 220, 250); ellipse(-4, -4, 26, 22);
+  fill(0, 200, 235); ellipse(-12, -16, 10, 10); ellipse(12, -16, 10, 10);
+  fill(255, 200, 220); ellipse(-12, -16, 5, 5); ellipse(12, -16, 5, 5);
+  fill(255); triangle(-10, -20, -6, -20, -10, -28); triangle(10, -20, 6, -20, 10, -28);
+  fill(255); ellipse(0, -2, 18, 18);
+  fill(0); ellipse(0, -2, 7, 7); fill(255); ellipse(-2, -5, 3, 3);
+  fill(255, 220, 230); ellipse(0, 8, 12, 8);
+  fill(0); ellipse(0, 6, 3, 3);
+  fill(255); triangle(-4, 11, 0, 11, -2, 16); triangle(4, 11, 0, 11, 2, 16);
+  popMatrix();
+}
+void dibujarCorazonGrande(float x, float y) {
+  fill(255, 40, 60); stroke(120, 0, 20); strokeWeight(3);
+  ellipse(x - 22, y - 5, 55, 55);
+  ellipse(x + 22, y - 5, 55, 55);
+  triangle(x - 50, y + 5, x + 50, y + 5, x, y + 55);
+  noStroke(); fill(255, 255, 255, 150);
+  ellipse(x - 18, y - 12, 18, 12);
+}
+void mostrarPantallaGanaste() {
+  dibujarFondoMadera();
+  if (nivelActual == 3) dibujarCartelMadera(width/2, 85, 640, 80, "¡GANASTE TODO!", 38);
+  else dibujarCartelMadera(width/2, 85, 640, 80, "NIVEL COMPLETADO", 38);
+  fill(90, 50, 20); textAlign(CENTER, CENTER); textSize(18);
+  text("¡Bien " + nombreUsuario + "! Nivel " + nivelActual + " - Tiempo: " + formatearTiempo(tiempoFinalNivel), width/2, 150);
+  dibujarCaraConejo(180, 320, 1.6);
+  fill(90, 50, 20); textSize(20); text("CONEJO", 180, 430);
+  dibujarCaraMonstruo(1020, 320, 1.6);
+  fill(90, 50, 20); textSize(20); text("MONSTRUO", 1020, 430);
+  fill(90, 50, 20); textSize(22); text("VIDAS QUE TE QUEDARON", width/2, 240);
+  text("Corazones opcionales agarrados: " + corazonesAgarradosNivel + "/3", width/2, 270);
+  if (vidas == 0) {
+    fill(90, 50, 20); textSize(16);
+    text("No te quedó ninguna, pero ganaste igual!", width/2, 320);
+  } else {
+    for (int i = 0; i < vidas; i++) {
+      float cx = width/2 - (vidas - 1) * 40 + i * 80;
+      dibujarCorazonGrande(cx, 330);
+    }
+  }
+  dibujarCartelMadera(150, height - 110, 240, 70, "NIVELES", 20);
+  dibujarCartelMadera(450, height - 110, 240, 70, "SIGUIENTE NIVEL", 17);
+  dibujarCartelMadera(750, height - 110, 240, 70, "REPETIR", 20);
+  dibujarCartelMadera(1050, height - 110, 240, 70, "PUNTAJE", 20);
+}
+void mostrarPantallaPuntaje() {
+  dibujarFondoMadera();
+  dibujarCartelMadera(width/2, 90, 420, 75, "PUNTAJE", 32);
+  int total = calcularPuntos();
+  fill(90, 50, 20); textAlign(CENTER, CENTER); textSize(22);
+  text("Jugador: " + nombreUsuario, width/2, 170);
+  text("Zanahorias: " + zanahoriasAgarradas + "/6  =  " + (zanahoriasAgarradas*100) + " pts", width/2, 210);
+  text("Corazones opcionales: " + corazonesAgarradosNivel + "/3  =  " + (corazonesAgarradosNivel*150) + " pts", width/2, 260);
+  text("Vidas que te quedaron: " + vidas + "  =  " + (vidas*200) + " pts", width/2, 310);
+  text("Tiempo: " + formatearTiempo(tiempoFinalNivel), width/2, 360);
+  dibujarCartelMadera(width/2, 450, 380, 70, "TOTAL: " + total + " PTS", 28);
+  for (int i = 0; i < vidas; i++) {
+    float cx = width/2 - (vidas - 1) * 40 + i * 80;
+    if (vidas > 0) dibujarCorazonGrande(cx, 530);
+  }
+  dibujarCartelMadera(width/2 - 280, height - 90, 200, 60, "VOLVER", 22);
+  dibujarCartelMadera(width/2 + 280, height - 90, 200, 60, "RANKING", 22);
+}
+void mostrarPantallaMuerte() {
+  dibujarFondoMadera();
+  dibujarCaraConejo(180, 280, 1.4);
+  dibujarCaraMonstruo(1020, 280, 1.4);
+  dibujarCartelMadera(width/2, height/2 - 40, 700, 95, mensajeMuerte, 30);
+  dibujarCartelMadera(420, height - 110, 240, 70, "REPETIR", 22);
+  dibujarCartelMadera(780, height - 110, 240, 70, "IR AL MENÚ", 20);
+}
+void perderVida(String causa) {
+  vidas--;
+  if (vidas <= 0) { vidas = 0; juegoTerminado = true; mensajeMuerte = causa; }
+  else { revivir(); }
+}
+void revivir() {
+  conejo.location.set(width/2, height - 50);
+  monstruo.location.set(50, 50);
+  volador.esconder();
+  hielos.clear(); fuegos.clear(); framesInvulnerable = 120;
+}
+void verificarDerrota() {
+  if (framesInvulnerable > 0) return;
+  if (monstruo.atrapo(conejo.location)) perderVida("¡TE ATRAPÓ EL MONSTRUO!");
+}
+void actualizarHielos() {
+  for (int i = hielos.size() - 1; i >= 0; i--) {
+    Hielo h = hielos.get(i); h.update(); h.display();
+    if (h.derritiendo) { h.tiempoFuego++; if (h.tiempoFuego >= 90) hielos.remove(i); }
+  }
+}
+void actualizarFuegos() {
+  for (int i = fuegos.size() - 1; i >= 0; i--) {
+    Fuego f = fuegos.get(i); f.update(); f.display();
+    if (framesInvulnerable <= 0 && PVector.dist(f.location, conejo.location) < 28) {
+      perderVida("¡TE QUEMÓ EL FUEGO!"); fuegos.remove(i); return;
+    }
+    boolean golpeo = false;
+    for (int j = hielos.size() - 1; j >= 0; j--) {
+      Hielo h = hielos.get(j);
+      if (h.chocaCon(f.location)) { h.derritiendo = true; golpeo = true; break; }
+    }
+    if (golpeo) fuegos.remove(i);
+    else if (f.fueraDePantalla()) fuegos.remove(i);
+  }
+}
+void dibujarPuntaje() {
+  fill(160, 100, 50, 220); stroke(90, 50, 20); strokeWeight(2); rectMode(CORNER);
+  rect(8, 8, 280, 135, 10);
+  fill(255, 240, 200); textAlign(LEFT, TOP); textSize(14);
+  text("Jugador: " + nombreUsuario, 18, 12);
+  String nombreNivel = " - Bosque";
+  if (nivelActual == 2) nombreNivel = " - Bosque de Nieve";
+  if (nivelActual == 3) nombreNivel = " - Bosque Embrujado";
+  text("Nivel: " + nivelActual + nombreNivel, 18, 32);
+  text("Zanahorias: " + zanahoriasAgarradas + "/6", 18, 52);
+  text("Corazones: " + corazonesAgarradosNivel + "/3", 18, 72);
+  text("ESPACIO: hielo | H: deshacer", 18, 92);
+  int tiempoActual = millis() - tiempoInicioNivel;
+  text("Tiempo: " + formatearTiempo(tiempoActual), 18, 112);
+  if (cabanaAbierta) {
+    fill(255, 255, 0); textAlign(CENTER, TOP); textSize(18);
+    if (nivelActual == 3) text("¡PUERTA ABIERTA! ENTRÁ PARA GANAR TODO", width/2, 90);
+    else if (nivelActual == 2) text("¡IGLÚ ABIERTO! ENTRÁ PARA GANAR", width/2, 90);
+    else text("¡CABAÑA ABIERTA! ENTRÁ PARA GANAR", width/2, 90);
+  }
+  if (nivelActual == 2 && volador.activo) {
+    fill(255, 100, 150); textAlign(CENTER, TOP); textSize(16);
+    text("¡CUIDADO! PASÓ EL VOLADOR", width/2, 115);
+  }
+  textAlign(LEFT, TOP); fill(255); textSize(14);
+  text("Vidas:", width - 200, 15);
+  for (int i = 0; i < vidas; i++) dibujarCorazonChico(width - 150 + i * 35, 25, color(255, 40, 80));
+}
+void dibujarCorazonChico(float x, float y, color c) {
+  fill(c); noStroke();
+  ellipse(x - 7, y, 16, 16); ellipse(x + 7, y, 16, 16);
+  triangle(x - 14, y + 2, x + 14, y + 2, x, y + 18);
+}
+class Cabana {
+  PVector location;
+  Cabana(float x, float y) { location = new PVector(x, y); }
+  void display(boolean abierta) {
+    if (nivelActual == 3) { dibujarPuertaFinal(abierta); return; }
+    if (nivelActual == 2) { dibujarIglu(abierta); return; }
+    noStroke(); fill(0, 0, 0, 60); ellipse(location.x, location.y + 48, 110, 18);
+    fill(160, 100, 50); stroke(90, 50, 20); strokeWeight(2); rectMode(CENTER);
+    rect(location.x, location.y + 10, 90, 70, 6);
+    stroke(120, 70, 30);
+    line(location.x - 40, location.y - 10, location.x + 40, location.y - 10);
+    line(location.x - 40, location.y + 10, location.x + 40, location.y + 10);
+    line(location.x - 40, location.y + 30, location.x + 40, location.y + 30);
+    noStroke(); fill(120, 40, 40);
+    triangle(location.x - 60, location.y - 20, location.x + 60, location.y - 20, location.x, location.y - 65);
+    fill(255); ellipse(location.x - 25, location.y - 38, 18, 8); ellipse(location.x + 15, location.y - 48, 14, 7);
+    fill(180, 230, 255); stroke(255); strokeWeight(2); rect(location.x - 28, location.y + 5, 22, 22, 4);
+    if (abierta) fill(255, 220, 100); else fill(100, 60, 30);
+    stroke(60, 30, 10); rect(location.x + 20, location.y + 15, 30, 48, 4);
+    if (abierta) { fill(0); noStroke(); textAlign(CENTER, CENTER); textSize(10); text("ENTRÁ", location.x + 20, location.y + 28); }
+    if (abierta) {
+      float rebote = sin(frameCount * 0.15) * 8;
+      float fy = location.y - 85 + rebote;
+      noStroke(); fill(255, 255, 0);
+      triangle(location.x, fy + 20, location.x - 15, fy, location.x + 15, fy);
+      fill(255, 255, 0); rectMode(CENTER); rect(location.x, fy - 12, 10, 22);
+      stroke(0); strokeWeight(2); noFill();
+    }
+  }
+  void dibujarIglu(boolean abierto) {
+    noStroke(); fill(0, 0, 0, 60); ellipse(location.x, location.y + 48, 130, 20);
+    fill(200, 230, 255); ellipse(location.x, location.y, 120, 95);
+    fill(230, 245, 255); ellipse(location.x, location.y - 10, 85, 62);
+    stroke(160, 200, 240); strokeWeight(1);
+    line(location.x - 42, location.y - 10, location.x + 42, location.y - 10);
+    line(location.x - 26, location.y - 28, location.x + 26, location.y - 28);
+    noStroke();
+    if (abierto) fill(255, 220, 100); else fill(120, 170, 220);
+    rectMode(CENTER); rect(location.x, location.y + 18, 38, 46, 8);
+    if (abierto) { fill(0); textAlign(CENTER, CENTER); textSize(12); text("ENTRÁ", location.x, location.y + 30); }
+    fill(255, 255, 255); ellipse(location.x - 20, location.y - 25, 18, 8);
+    if (abierto) {
+      float rebote = sin(frameCount * 0.15) * 8;
+      float fy = location.y - 85 + rebote;
+      noStroke(); fill(255, 255, 0);
+      triangle(location.x, fy + 20, location.x - 15, fy, location.x + 15, fy);
+      fill(255, 255, 0); rectMode(CENTER); rect(location.x, fy - 12, 10, 22);
+    }
+  }
+  void dibujarPuertaFinal(boolean abierta) {
+    noStroke(); fill(0, 0, 0, 60); ellipse(location.x, location.y + 75, 140, 20);
+    fill(130, 120, 110); stroke(70, 65, 60); strokeWeight(2); rectMode(CENTER);
+    rect(location.x, location.y, 110, 150, 8);
+    fill(160, 150, 140); rect(location.x, location.y - 70, 130, 28, 8);
+    fill(180, 170, 160); ellipse(location.x, location.y - 82, 60, 28);
+    stroke(100, 95, 85); strokeWeight(1);
+    line(location.x - 55, location.y - 30, location.x + 55, location.y - 30);
+    line(location.x - 55, location.y + 10, location.x + 55, location.y + 10);
+    line(location.x - 55, location.y + 50, location.x + 55, location.y + 50);
+    line(location.x - 20, location.y - 75, location.x - 20, location.y + 75);
+    line(location.x + 20, location.y - 75, location.x + 20, location.y + 75);
+    noStroke();
+    if (abierta) fill(255, 220, 100);
+    else fill(40, 30, 25);
+    rectMode(CENTER); rect(location.x, location.y + 15, 66, 110, 10);
+    stroke(20, 20, 20); strokeWeight(3);
+    line(location.x - 22, location.y - 30, location.x - 22, location.y + 60);
+    line(location.x, location.y - 30, location.x, location.y + 60);
+    line(location.x + 22, location.y - 30, location.x + 22, location.y + 60);
+    line(location.x - 33, location.y - 5, location.x + 33, location.y - 5);
+    line(location.x - 33, location.y + 25, location.x + 33, location.y + 25);
+    noStroke(); fill(240, 240, 230); ellipse(location.x, location.y - 82, 22, 18);
+    fill(0); ellipse(location.x - 5, location.y - 84, 5, 5); ellipse(location.x + 5, location.y - 84, 5, 5);
+    if (abierta) {
+      fill(0); textAlign(CENTER, CENTER); textSize(11); text("ENTRÁ", location.x, location.y + 42);
+      float rebote = sin(frameCount * 0.15) * 8;
+      float fy = location.y - 110 + rebote;
+      noStroke(); fill(255, 255, 0);
+      triangle(location.x, fy + 20, location.x - 15, fy, location.x + 15, fy);
+      fill(255, 255, 0); rectMode(CENTER); rect(location.x, fy - 12, 10, 22);
+    }
+  }
+  boolean chocaConJugador(PVector p) {
+    if (cabanaAbierta) return false;
+    return PVector.dist(p, location) < 60;
+  }
+  boolean chocaConBot(PVector p) { return PVector.dist(p, location) < 60; }
+}
+class Zanahoria {
+  PVector location;
+  Zanahoria(float x, float y) { location = new PVector(x, y); }
+  void display() {
+    fill(255, 150, 0); stroke(255, 200, 0); strokeWeight(2);
+    ellipse(location.x, location.y, 20, 20);
+    fill(0, 200, 0); noStroke();
+    triangle(location.x, location.y - 10, location.x - 6, location.y - 18, location.x + 6, location.y - 18);
+  }
+}
+class Corazon {
+  PVector location;
+  float vx;
+  float vy;
+  Corazon(float x, float y) {
+    location = new PVector(x, y);
+    vx = random(-1.6, 1.6);
+    vy = random(-1.6, 1.6);
+    if (abs(vx) < 0.6) vx = 1.0;
+    if (abs(vy) < 0.6) vy = 1.0;
+  }
+  void update() {
+    if (nivelActual != 3) return;
+    location.x += vx;
+    location.y += vy;
+    if (location.x < 60 || location.x > width - 60) vx = -vx;
+    if (location.y < 60 || location.y > height - 60) vy = -vy;
+    for (Tumba t : tumbas) {
+      if (PVector.dist(location, t.location) < 60) { vx = -vx; vy = -vy; location.x += vx * 2; location.y += vy * 2; }
+    }
+    for (ArbolRama a : arbolesRama) {
+      if (PVector.dist(location, a.location) < 70) { vx = -vx; vy = -vy; location.x += vx * 2; location.y += vy * 2; }
+    }
+    if (PVector.dist(location, cabana.location) < 80) { vx = -vx; vy = -vy; }
+  }
+  void display() {
+    fill(255, 40, 80); stroke(255, 150, 180); strokeWeight(2);
+    ellipse(location.x - 9, location.y - 2, 22, 22);
+    ellipse(location.x + 9, location.y - 2, 22, 22);
+    triangle(location.x - 20, location.y + 2, location.x + 20, location.y + 2, location.x, location.y + 22);
+    noStroke(); fill(255, 255, 255, 180); ellipse(location.x - 7, location.y - 5, 8, 8);
+  }
+}
+class Conejo {
+  PVector location; PVector velocity; float topspeed; String direccion_conejo;
+  Conejo() { location = new PVector(width / 2, height - 50); velocity = new PVector(0, 0); topspeed = 5; direccion_conejo = "derecha"; }
+  void update() {
+    velocity = new PVector(0, 0);
+    if (keyPressed) {
+      if (keyCode == UP) { velocity.y = -topspeed; direccion_conejo = "arriba"; }
+      if (keyCode == DOWN) { velocity.y = topspeed; direccion_conejo = "abajo"; }
+      if (keyCode == LEFT) { velocity.x = -topspeed; direccion_conejo = "izquierda"; }
+      if (keyCode == RIGHT) { velocity.x = topspeed; direccion_conejo = "derecha"; }
+    }
+    velocity.limit(topspeed);
+    PVector nuevaPosicion = PVector.add(location, velocity);
+    if (chocaConHielos(nuevaPosicion)) return;
+    if (chocaConLagunas(nuevaPosicion)) return;
+    if (chocaConArboles(nuevaPosicion)) return;
+    if (chocaConArbustos(nuevaPosicion)) return;
+    if (chocaConPinos(nuevaPosicion)) return;
+    if (chocaConTumbas(nuevaPosicion)) return;
+    if (chocaConArbolesRama(nuevaPosicion)) return;
+    if (cabana.chocaConJugador(nuevaPosicion)) return;
+    location = nuevaPosicion; controlarLimites();
+  }
+  boolean chocaConHielos(PVector p) {
+    for (Hielo h : hielos) if (h.chocaConJugador(p)) {
+      float d1 = PVector.dist(location, h.location); float d2 = PVector.dist(p, h.location);
+      if (d2 < d1) return true;
+    }
+    return false;
+  }
+  boolean chocaConLagunas(PVector p) {
+    for (Laguna l : lagunas) if (l.chocaConJugador(p)) {
+      float d1 = PVector.dist(location, l.location); float d2 = PVector.dist(p, l.location);
+      if (d2 < d1) return true;
+    }
+    return false;
+  }
+  boolean chocaConArboles(PVector p) {
+    for (Arbol a : arboles) if (a.chocaConJugador(p)) {
+      float d1 = PVector.dist(location, a.location); float d2 = PVector.dist(p, a.location);
+      if (d2 < d1) return true;
+    }
+    return false;
+  }
+  boolean chocaConArbustos(PVector p) {
+    for (Arbusto a : arbustos) if (a.chocaConJugador(p)) {
+      float d1 = PVector.dist(location, a.location); float d2 = PVector.dist(p, a.location);
+      if (d2 < d1) return true;
+    }
+    return false;
+  }
+  boolean chocaConPinos(PVector p) {
+    for (PinoNieve a : pinos) if (a.chocaConJugador(p)) {
+      float d1 = PVector.dist(location, a.location); float d2 = PVector.dist(p, a.location);
+      if (d2 < d1) return true;
+    }
+    return false;
+  }
+  boolean chocaConTumbas(PVector p) {
+    for (Tumba t : tumbas) if (t.chocaConJugador(p)) {
+      float d1 = PVector.dist(location, t.location); float d2 = PVector.dist(p, t.location);
+      if (d2 < d1) return true;
+    }
+    return false;
+  }
+  boolean chocaConArbolesRama(PVector p) {
+    for (ArbolRama a : arbolesRama) if (a.chocaConJugador(p)) {
+      float d1 = PVector.dist(location, a.location); float d2 = PVector.dist(p, a.location);
+      if (d2 < d1) return true;
+    }
+    return false;
+  }
+  void controlarLimites() {
+    if (location.x < 24) location.x = 24;
+    if (location.x > width - 24) location.x = width - 24;
+    if (location.y < 24) location.y = 24;
+    if (location.y > height - 24) location.y = height - 24;
+  }
+  void display() {
+    pushMatrix(); translate(location.x, location.y); noStroke();
+    fill(220, 220, 220); ellipse(-10, -28, 12, 26); ellipse(10, -28, 12, 26);
+    fill(255, 180, 200); ellipse(-10, -28, 5, 14); ellipse(10, -28, 5, 14);
+    if (framesInvulnerable > 0 && frameCount % 10 < 5) fill(200, 200, 200, 100); else fill(230, 230, 230);
+    ellipse(0, 0, 48, 48);
+    fill(0); ellipse(-10, -5, 5, 5); ellipse(10, -5, 5, 5);
+    fill(255, 120, 150); ellipse(0, 2, 6, 4);
+    stroke(100); strokeWeight(1);
+    line(-20, 2, -32, 0); line(-20, 5, -32, 8); line(20, 2, 32, 0); line(20, 5, 32, 8);
+    noStroke(); popMatrix();
+  }
+}
+class Monstruo {
+  PVector location; float velocidad; Hielo hieloBloqueando; boolean disparando;
+  Monstruo() { location = new PVector(50, 50); velocidad = 3.2; hieloBloqueando = null; disparando = false; }
+  void update(PVector objetivo) {
+    hieloBloqueando = buscarHieloBloqueando(objetivo);
+    if (hieloBloqueando != null) { dispararContraHielo(); return; }
+    disparando = false; perseguirConejo(objetivo);
+  }
+  Hielo buscarHieloBloqueando(PVector objetivo) {
+    for (Hielo h : hielos) {
+      if (h.derritiendo) return h;
+      if (h.bloqueaCamino(location, objetivo)) return h;
+    }
+    return null;
+  }
+  void dispararContraHielo() { disparando = true; if (frameCount % 10 == 0) fuegos.add(new Fuego(location.x, location.y, hieloBloqueando.location)); }
+  void perseguirConejo(PVector objetivo) {
+    PVector direccion = PVector.sub(objetivo, location);
+    if (direccion.mag() > 0) {
+      direccion.normalize(); direccion.mult(velocidad);
+      PVector nuevaPosicion = PVector.add(location, direccion);
+      if (puedeMoverse(nuevaPosicion)) location = nuevaPosicion; else esquivarObstaculos(direccion);
+    }
+  }
+  boolean puedeMoverse(PVector posicion) {
+    for (Hielo h : hielos) if (h.chocaConBot(posicion)) return false;
+    for (Laguna l : lagunas) if (l.chocaConBot(posicion)) return false;
+    for (Arbol a : arboles) if (a.chocaConBot(posicion)) return false;
+    for (Arbusto a : arbustos) if (a.chocaConBot(posicion)) return false;
+    for (PinoNieve a : pinos) if (a.chocaConBot(posicion)) return false;
+    for (Tumba t : tumbas) if (t.chocaConBot(posicion)) return false;
+    for (ArbolRama a : arbolesRama) if (a.chocaConBot(posicion)) return false;
+    if (cabana.chocaConBot(posicion)) return false;
+    return true;
+  }
+  void esquivarObstaculos(PVector direccion) {
+    PVector lateral1 = new PVector(-direccion.y, direccion.x); lateral1.mult(velocidad * 1.5);
+    PVector prueba1 = PVector.add(location, lateral1); boolean puede1 = puedeMoverse(prueba1);
+    PVector lateral2 = new PVector(direccion.y, -direccion.x); lateral2.mult(velocidad * 1.5);
+    PVector prueba2 = PVector.add(location, lateral2); boolean puede2 = puedeMoverse(prueba2);
+    if (puede1) location = prueba1; else if (puede2) location = prueba2;
+  }
+  boolean atrapo(PVector objetivo) { return PVector.dist(location, objetivo) < 20; }
+  void display() {
+    if (disparando && hieloBloqueando != null) {
+      stroke(255, 120, 0, 180); strokeWeight(3);
+      line(location.x, location.y, hieloBloqueando.location.x, hieloBloqueando.location.y);
+    }
+    pushMatrix(); translate(location.x, location.y);
+    if (nivelActual == 2 || nivelActual == 3) dibujarMonstruo4Ojos(0, 0);
+    else dibujarMonstruoNivel1EnJuego(0, 0);
+    popMatrix();
+  }
+}
+class Volador {
+  PVector location;
+  boolean activo;
+  int tiempoParaAparecer;
+  int tiempoActivo;
+  int disparosHechos;
+  int timerProximoDisparo;
+  float velocidadX;
+  int direccion;
+  Volador() {
+    location = new PVector(-100, 90);
+    activo = false;
+    tiempoParaAparecer = 600;
+    tiempoActivo = 0;
+    disparosHechos = 0;
+    timerProximoDisparo = 0;
+    velocidadX = 2.6;
+    direccion = 1;
+  }
+  void reiniciar() {
+    activo = false;
+    tiempoParaAparecer = 600;
+    tiempoActivo = 0;
+    disparosHechos = 0;
+    timerProximoDisparo = 0;
+    location.set(-100, 90);
+  }
+  void esconder() {
+    activo = false;
+    tiempoParaAparecer = 900;
+    tiempoActivo = 0;
+    disparosHechos = 0;
+    location.set(-100, 90);
+  }
+  void update() {
+    if (nivelActual != 2) { activo = false; location.set(-100, 90); return; }
+    if (!activo) {
+      tiempoParaAparecer--;
+      if (tiempoParaAparecer <= 0) {
+        activo = true;
+        tiempoActivo = 0;
+        disparosHechos = 0;
+        timerProximoDisparo = 80;
+        if (random(1) < 0.5) { direccion = 1; location.set(-60, 90); }
+        else { direccion = -1; location.set(width + 60, 90); }
+      }
+      return;
+    }
+    tiempoActivo++;
+    location.x += velocidadX * direccion;
+    if (disparosHechos < 2) {
+      timerProximoDisparo--;
+      if (timerProximoDisparo <= 0) {
+        tirar4Bolas();
+        disparosHechos++;
+        timerProximoDisparo = 170;
+      }
+    }
+    if (location.x < -80 || location.x > width + 80) esconder();
+  }
+  void tirar4Bolas() {
+    float baseX = location.x;
+    float baseY = location.y + 18;
+    fuegos.add(new Fuego(baseX - 45, baseY, -2.5, 3.5));
+    fuegos.add(new Fuego(baseX - 15, baseY, -0.8, 4.2));
+    fuegos.add(new Fuego(baseX + 15, baseY, 0.8, 4.2));
+    fuegos.add(new Fuego(baseX + 45, baseY, 2.5, 3.5));
+  }
+  void display() {
+    if (nivelActual != 2) return;
+    if (!activo) return;
+    dibujarVolador(location.x, location.y);
+  }
+}
+class Laguna {
+  PVector location; float ancho; float alto;
+  Laguna(float x, float y) { location = new PVector(x, y); ancho = 35; alto = 35; }
+  void display() {
+    rectMode(CENTER); fill(50, 150, 255); stroke(20, 90, 200); strokeWeight(3);
+    rect(location.x, location.y, ancho, alto, 8);
+    noStroke(); fill(150, 220, 255); rect(location.x - 5, location.y - 8, 12, 4, 3);
+    fill(255, 255, 255); ellipse(location.x + 8, location.y + 8, 8, 8);
+  }
+  boolean chocaConJugador(PVector p) { return p.x + 24 > location.x - ancho / 2 && p.x - 24 < location.x + ancho / 2 && p.y + 24 > location.y - alto / 2 && p.y - 24 < location.y + alto / 2; }
+  boolean chocaConBot(PVector p) { return p.x + 20 > location.x - ancho / 2 && p.x - 20 < location.x + ancho / 2 && p.y + 20 > location.y - alto / 2 && p.y - 20 < location.y + alto / 2; }
+}
+class Arbol {
+  PVector location; float ancho; float alto;
+  Arbol(float x, float y) { location = new PVector(x, y); ancho = 70; alto = 90; }
+  void display() {
+    noStroke(); fill(0, 0, 0, 60); ellipse(location.x, location.y + 48, 70, 16);
+    fill(140, 85, 40); stroke(90, 50, 20); strokeWeight(2); rectMode(CENTER); rect(location.x, location.y + 28, 16, 40, 5);
+    noStroke(); fill(90, 170, 60); ellipse(location.x, location.y - 15, 82, 78);
+    fill(150, 210, 80); ellipse(location.x - 12, location.y - 25, 55, 50); ellipse(location.x + 14, location.y - 18, 50, 48);
+    fill(200, 230, 90); ellipse(location.x - 5, location.y - 32, 40, 32);
+    fill(230, 30, 30); stroke(150, 0, 0); strokeWeight(1);
+    ellipse(location.x - 22, location.y - 10, 12, 12); ellipse(location.x + 18, location.y - 28, 12, 12); ellipse(location.x + 5, location.y + 2, 12, 12);
+    noStroke(); fill(60, 160, 60); ellipse(location.x - 18, location.y + 48, 14, 8); ellipse(location.x + 18, location.y + 48, 14, 8);
+  }
+  boolean chocaConJugador(PVector p) { return p.x + 24 > location.x - ancho / 2 && p.x - 24 < location.x + ancho / 2 && p.y + 24 > location.y - alto / 2 && p.y - 24 < location.y + alto / 2; }
+  boolean chocaConBot(PVector p) { return p.x + 20 > location.x - ancho / 2 && p.x - 20 < location.x + ancho / 2 && p.y + 20 > location.y - alto / 2 && p.y - 20 < location.y + alto / 2; }
+}
+class PinoNieve {
+  PVector location; float ancho; float alto;
+  PinoNieve(float x, float y) { location = new PVector(x, y); ancho = 70; alto = 110; }
+  void display() {
+    noStroke(); fill(0, 0, 0, 60); ellipse(location.x, location.y + 55, 80, 16);
+    fill(120, 70, 30); rectMode(CENTER); rect(location.x, location.y + 40, 18, 32, 4);
+    fill(20, 110, 50); triangle(location.x, location.y - 70, location.x - 50, location.y + 10, location.x + 50, location.y + 10);
+    fill(25, 130, 60); triangle(location.x, location.y - 95, location.x - 40, location.y - 20, location.x + 40, location.y - 20);
+    fill(30, 150, 70); triangle(location.x, location.y - 115, location.x - 28, location.y - 50, location.x + 28, location.y - 50);
+    fill(255, 255, 255); ellipse(location.x, location.y - 115, 22, 12);
+    ellipse(location.x - 14, location.y - 88, 26, 10);
+    ellipse(location.x + 14, location.y - 88, 26, 10);
+    ellipse(location.x - 22, location.y - 55, 30, 10);
+    ellipse(location.x + 22, location.y - 55, 30, 10);
+    fill(255, 220, 0); ellipse(location.x - 18, location.y - 30, 8, 8);
+    ellipse(location.x + 16, location.y - 45, 8, 8);
+    ellipse(location.x - 8, location.y - 60, 8, 8);
+  }
+  boolean chocaConJugador(PVector p) { return p.x + 24 > location.x - ancho / 2 && p.x - 24 < location.x + ancho / 2 && p.y + 24 > location.y - alto / 2 && p.y - 24 < location.y + alto / 2; }
+  boolean chocaConBot(PVector p) { return p.x + 20 > location.x - ancho / 2 && p.x - 20 < location.x + ancho / 2 && p.y + 20 > location.y - alto / 2 && p.y - 20 < location.y + alto / 2; }
+}
+class Arbusto {
+  PVector location; float ancho; float alto;
+  Arbusto(float x, float y) { location = new PVector(x, y); ancho = 70; alto = 60; }
+  void display() {
+    noStroke();
+    fill(20, 90, 40); ellipse(location.x, location.y + 6, 68, 55);
+    fill(30, 130, 55); ellipse(location.x - 14, location.y + 3, 40, 36);
+    ellipse(location.x + 14, location.y + 3, 40, 36);
+    ellipse(location.x, location.y - 7, 46, 38);
+    fill(255, 255, 255); ellipse(location.x, location.y - 16, 46, 20);
+    ellipse(location.x - 18, location.y - 6, 18, 14);
+    ellipse(location.x + 18, location.y - 6, 18, 14);
+    fill(180, 255, 180); ellipse(location.x - 10, location.y + 4, 10, 10);
+    ellipse(location.x + 10, location.y + 4, 10, 10);
+  }
+  boolean chocaConJugador(PVector p) { return p.x + 24 > location.x - ancho / 2 && p.x - 24 < location.x + ancho / 2 && p.y + 24 > location.y - alto / 2 && p.y - 24 < location.y + alto / 2; }
+  boolean chocaConBot(PVector p) { return p.x + 20 > location.x - ancho / 2 && p.x - 20 < location.x + ancho / 2 && p.y + 20 > location.y - alto / 2 && p.y - 20 < location.y + alto / 2; }
+}
+class Tumba {
+  PVector location; float ancho; float alto; int tipo;
+  Tumba(float x, float y, int tipo_) { location = new PVector(x, y); ancho = 50; alto = 70; tipo = tipo_; }
+  void display() {
+    noStroke(); fill(0, 0, 0, 50); ellipse(location.x, location.y + 35, 60, 12);
+    if (tipo == 0) {
+      fill(160, 160, 155); stroke(90, 90, 85); strokeWeight(2); rectMode(CENTER);
+      rect(location.x, location.y, 16, 60, 4);
+      rect(location.x, location.y - 12, 42, 14, 4);
+      noStroke(); fill(120, 120, 115); ellipse(location.x, location.y + 30, 50, 12);
+      fill(200, 200, 195); ellipse(location.x - 4, location.y - 20, 6, 6);
+    } else {
+      fill(170, 170, 165); stroke(90, 90, 85); strokeWeight(2); rectMode(CENTER);
+      rect(location.x, location.y + 5, 48, 55, 6);
+      fill(170, 170, 165); ellipse(location.x, location.y - 22, 48, 30);
+      noStroke(); fill(120, 120, 115); ellipse(location.x, location.y + 30, 56, 12);
+      fill(0); textAlign(CENTER, CENTER); textSize(10); text("RIP", location.x, location.y + 2);
+      fill(200, 200, 195); ellipse(location.x - 12, location.y - 20, 8, 6);
+    }
+    noStroke(); fill(60, 120, 60); ellipse(location.x - 20, location.y + 32, 12, 6); ellipse(location.x + 20, location.y + 32, 12, 6);
+  }
+  boolean chocaConJugador(PVector p) { return p.x + 24 > location.x - ancho / 2 && p.x - 24 < location.x + ancho / 2 && p.y + 24 > location.y - alto / 2 && p.y - 24 < location.y + alto / 2; }
+  boolean chocaConBot(PVector p) { return p.x + 20 > location.x - ancho / 2 && p.x - 20 < location.x + ancho / 2 && p.y + 20 > location.y - alto / 2 && p.y - 20 < location.y + alto / 2; }
+}
+class ArbolRama {
+  PVector location; float ancho; float alto;
+  ArbolRama(float x, float y) { location = new PVector(x, y); ancho = 60; alto = 110; }
+  void display() {
+    noStroke(); fill(0, 0, 0, 50); ellipse(location.x, location.y + 55, 70, 14);
+    stroke(50, 35, 25); strokeWeight(7);
+    line(location.x, location.y + 55, location.x, location.y - 20);
+    strokeWeight(4);
+    line(location.x, location.y - 20, location.x - 35, location.y - 60);
+    line(location.x, location.y - 20, location.x + 35, location.y - 60);
+    line(location.x, location.y + 10, location.x - 30, location.y - 25);
+    line(location.x, location.y + 10, location.x + 30, location.y - 25);
+    strokeWeight(2);
+    line(location.x - 35, location.y - 60, location.x - 50, location.y - 85);
+    line(location.x - 35, location.y - 60, location.x - 20, location.y - 85);
+    line(location.x + 35, location.y - 60, location.x + 50, location.y - 85);
+    line(location.x + 35, location.y - 60, location.x + 20, location.y - 85);
+    line(location.x - 30, location.y - 25, location.x - 45, location.y - 45);
+    line(location.x + 30, location.y - 25, location.x + 45, location.y - 45);
+    noStroke(); fill(0); ellipse(location.x + 35, location.y - 62, 12, 10);
+    fill(255, 220, 0); ellipse(location.x + 38, location.y - 63, 3, 3);
+  }
+  boolean chocaConJugador(PVector p) { return p.x + 24 > location.x - ancho / 2 && p.x - 24 < location.x + ancho / 2 && p.y + 24 > location.y - alto / 2 && p.y - 24 < location.y + alto / 2; }
+  boolean chocaConBot(PVector p) { return p.x + 20 > location.x - ancho / 2 && p.x - 20 < location.x + ancho / 2 && p.y + 20 > location.y - alto / 2 && p.y - 20 < location.y + alto / 2; }
+}
+class Hielo {
+  PVector location; float ancho; float alto; boolean derritiendo; int tiempoFuego;
+  Hielo(float x, float y, float vx, float vy, boolean fijo) { location = new PVector(x, y); ancho = 35; alto = 35; derritiendo = false; tiempoFuego = 0; }
+  Hielo(float x, float y, float vx, float vy) { this(x, y, vx, vy, false); }
+  void update() {}
+  void display() {
+    rectMode(CENTER);
+    if (derritiendo) {
+      float escala = map(tiempoFuego, 0, 90, 1, 0.1);
+      float parpadeo = sin(frameCount * 0.5) * 50;
+      fill(150 + parpadeo, 150, 255 - tiempoFuego); stroke(255, 150, 0); strokeWeight(2);
+      rect(location.x, location.y, ancho * escala, alto * escala);
+      noStroke(); fill(200, 200, 200, 150); ellipse(location.x + random(-5, 5), location.y - 20 - tiempoFuego * 0.2, 8, 8);
+    } else { fill(150, 220, 255); stroke(255); strokeWeight(2); rect(location.x, location.y, ancho, alto); }
+  }
+  boolean chocaConJugador(PVector p) { return p.x + 24 > location.x - ancho / 2 && p.x - 24 < location.x + ancho / 2 && p.y + 24 > location.y - alto / 2 && p.y - 24 < location.y + alto / 2; }
+  boolean chocaConBot(PVector p) { return p.x + 20 > location.x - ancho / 2 && p.x - 20 < location.x + ancho / 2 && p.y + 20 > location.y - alto / 2 && p.y - 20 < location.y + alto / 2; }
+  boolean chocaCon(PVector p) { return PVector.dist(location, p) < 25; }
+  boolean bloqueaCamino(PVector inicio, PVector fin) {
+    PVector camino = PVector.sub(fin, inicio); float d = camino.mag(); if (d == 0) return false; camino.normalize();
+    for (float dist = 0; dist <= d; dist += 5) {
+      PVector punto = PVector.add(inicio, PVector.mult(camino, dist));
+      if (punto.x > location.x - ancho / 2 - 20 && punto.x < location.x + ancho / 2 + 20 && punto.y > location.y - alto / 2 - 20 && punto.y < location.y + alto / 2 + 20) return true;
+    }
+    return false;
+  }
+}
+class Fuego {
+  PVector location; PVector velocity;
+  Fuego(float x, float y, PVector objetivo) { location = new PVector(x, y); velocity = PVector.sub(objetivo, location); if (velocity.mag() > 0) { velocity.normalize(); velocity.mult(7); } }
+  Fuego(float x, float y, float vx, float vy) { location = new PVector(x, y); velocity = new PVector(vx, vy); }
+  void update() { location.add(velocity); }
+  void display() {
+    noStroke(); fill(255, 255, 0, 120); ellipse(location.x, location.y, 28, 28);
+    fill(255, 120, 0); stroke(255, 0, 0); strokeWeight(2); ellipse(location.x, location.y, 16, 16);
+    fill(255, 255, 150); noStroke(); ellipse(location.x - 2, location.y - 2, 6, 6);
+  }
+  boolean fueraDePantalla() { return location.x < 0 || location.x > width || location.y < 0 || location.y > height; }
+}
+void keyPressed() {
+  if (enPantallaMenu) {
+    if (escribiendoNombre) {
+      if (key == BACKSPACE) {
+        if (nombreUsuario.length() > 0) nombreUsuario = nombreUsuario.substring(0, nombreUsuario.length() - 1);
+      } else if (key == ENTER || key == RETURN) {
+        escribiendoNombre = false;
+      } else if (key != CODED && key >= 32 && key <= 126 && nombreUsuario.length() < 15) {
+        nombreUsuario += key;
+      }
+    }
+    return;
+  }
+  if (enPantallaRanking) {
+    if (key == BACKSPACE) {
+      if (nombreUsuario.length() > 0) nombreUsuario = nombreUsuario.substring(0, nombreUsuario.length() - 1);
+      return;
+    }
+    if ((key >= 'a' && key <= 'z') || (key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9')) {
+      if (nombreUsuario.length() < 15) nombreUsuario += Character.toUpperCase(key);
+      return;
+    }
+  }
+  if (key == ' ') ponerHielo();
+  if (key == 'h' || key == 'H') deshacerHielo();
+}
+void ponerHielo() {
+  int cantidad = 4; int separacion = 50;
+  for (int i = 1; i <= cantidad; i++) if (!crearHieloEnDireccion(i, separacion)) break;
+}
+boolean puedePonerHielo(float x, float y) {
+  if (x < 15 || x > width - 15 || y < 15 || y > height - 15) return false;
+  if (PVector.dist(new PVector(x, y), conejo.location) < 40) return false;
+  if (PVector.dist(new PVector(x, y), monstruo.location) < 45) return false;
+  for (Hielo h : hielos) if (PVector.dist(new PVector(x, y), h.location) < 35) return false;
+  for (Arbol a : arboles) if (PVector.dist(new PVector(x, y), a.location) < 55) return false;
+  for (Arbusto a : arbustos) if (PVector.dist(new PVector(x, y), a.location) < 70) return false;
+  for (PinoNieve a : pinos) if (PVector.dist(new PVector(x, y), a.location) < 70) return false;
+  for (Laguna l : lagunas) if (PVector.dist(new PVector(x, y), l.location) < 40) return false;
+  for (Tumba t : tumbas) if (PVector.dist(new PVector(x, y), t.location) < 60) return false;
+  for (ArbolRama a : arbolesRama) if (PVector.dist(new PVector(x, y), a.location) < 70) return false;
+  if (PVector.dist(new PVector(x, y), cabana.location) < 80) return false;
+  for (Zanahoria z : zanahorias) if (PVector.dist(new PVector(x, y), z.location) < 30) return false;
+  for (Corazon c : corazones) if (PVector.dist(new PVector(x, y), c.location) < 30) return false;
+  return true;
+}
+boolean crearHieloEnDireccion(int i, int separacion) {
+  float x = conejo.location.x; float y = conejo.location.y;
+  if (conejo.direccion_conejo.equals("arriba")) y -= i * separacion;
+  if (conejo.direccion_conejo.equals("abajo")) y += i * separacion;
+  if (conejo.direccion_conejo.equals("izquierda")) x -= i * separacion;
+  if (conejo.direccion_conejo.equals("derecha")) x += i * separacion;
+  if (!puedePonerHielo(x, y)) return false;
+  hielos.add(new Hielo(x, y, 0, 0, false));
+  return true;
+}
+void deshacerHielo() {
+  int cantidad = 4; int separacion = 50;
+  for (int i = 1; i <= cantidad; i++) {
+    float x = conejo.location.x; float y = conejo.location.y;
+    if (conejo.direccion_conejo.equals("arriba")) y -= i * separacion;
+    if (conejo.direccion_conejo.equals("abajo")) y += i * separacion;
+    if (conejo.direccion_conejo.equals("izquierda")) x -= i * separacion;
+    if (conejo.direccion_conejo.equals("derecha")) x += i * separacion;
+    eliminarHieloEnPosicion(x, y);
+    if (hielos.size() < 1) break;
+  }
+  if (!borroHieloEnPosiciones()) if (hielos.size() > 0) hielos.remove(hielos.size() - 1);
+}
+void eliminarHieloEnPosicion(float x, float y) {
+  for (int j = hielos.size() - 1; j >= 0; j--) {
+    Hielo h = hielos.get(j);
+    if (PVector.dist(new PVector(x, y), h.location) < 25) hielos.remove(j);
+  }
+}
+boolean borroHieloEnPosiciones() { return false; }
